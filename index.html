@@ -137,7 +137,9 @@ textarea.text { resize: vertical; min-height: 76px; }
 .face.big-face { width: 180px; align-self: center; border-radius: 50%; font-size: 72px; }
 .badge { position: absolute; top: 10px; right: 10px; max-width: calc(100% - 20px); background: rgba(0,0,0,.72); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; }
 .info { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; overflow-wrap: anywhere; }
-.gold { color: #E9A400; letter-spacing: 2px; }
+
+.stars-view { position: relative; align-self: flex-start; color: var(--line); letter-spacing: 2px; white-space: nowrap; }
+.stars-view span { position: absolute; left: 0; top: 0; overflow: hidden; color: #E9A400; }
 dialog { width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 22px; background: var(--surface); color: var(--fg); overflow: auto; }
 dialog::backdrop { background: rgba(8,15,12,.62); backdrop-filter: blur(6px); }
 dialog[open] { animation: pop .22s ease-out; }
@@ -152,10 +154,18 @@ dialog[open] { animation: pop .22s ease-out; }
 .grow { flex: 1; }
 .cap { font-size: 13px; font-weight: 500; color: var(--muted); }
 label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
-.picker { display: flex; justify-content: center; gap: 2px; }
-.picker button { border: 0; background: none; padding: 0 3px; font-size: 34px; line-height: 1.1; color: var(--line); cursor: pointer; transition: transform .1s; }
-.picker button:hover { transform: scale(1.2); }
-.picker button.on { color: #E9A400; }
+
+.picker { display: flex; flex-direction: column; align-items: center; }
+.picker-row { display: flex; gap: 6px; }
+.star { position: relative; font-size: 38px; line-height: 1.1; color: var(--line); }
+.star i { position: absolute; left: 0; top: 0; overflow: hidden; width: 0; font-style: normal; color: #E9A400; pointer-events: none; }
+.star button { position: absolute; top: 0; bottom: 0; z-index: 1; width: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.star button:first-of-type { left: 0; }
+.star button:last-of-type { right: 0; }
+.picker-value { font-size: 13px; color: var(--muted); }
+.picker button:focus-visible { outline: 2px solid var(--accent); }
+.error { margin: 0; color: #C0362C; font-weight: 600; text-align: center; }
+.error:empty { display: none; }
 </style>
 
 <main class="wrap">
@@ -227,13 +237,15 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
       </div>
       <form id="review-form">
         <div class="who"><div class="face small" id="preview"></div>
-          <div class="field grow"><label for="review-name">Name</label><input class="text" id="review-name" type="text" autocomplete="off" required></div>
+          <div class="field grow"><label for="review-name">Name</label><input class="text" id="review-name" type="text" autocomplete="off"></div>
         </div>
+        <div class="field"><label for="photo-file">Bild fehlt? Datei wählen oder kopiertes Bild mit Einfügen hier ablegen</label><input type="file" id="photo-file" accept="image/*"></div>
         <div class="field"><label for="review-price">Preis</label><input class="text" id="review-price" type="text" autocomplete="off" placeholder="z. B. 20 $"></div>
         <div class="field"><label for="review-link">Preply-Link</label><input class="text" id="review-link" type="url" autocomplete="off" placeholder="https://preply.com/de/nachhilfelehrer/…"></div>
         <div class="field"><span class="cap">Deine Sterne</span><div id="add-stars"></div></div>
         <div class="field"><label for="review-note">Notiz</label><textarea class="text" id="review-note"></textarea></div>
-        <button type="submit" class="cta">Speichern</button>
+        <p class="error" id="save-error" role="alert"></p>
+        <button type="button" class="cta" id="save-btn">Speichern</button>
       </form>
     </div>
   </dialog>
@@ -271,7 +283,7 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     } catch (e) {}
     return '';
   }
-  function isAvatar(src) { return /^https:\/\/avatars\.preply\.com\//.test(src || ''); }
+  function isAvatar(src) { return /^(https:\/\/([a-z0-9-]+\.)*preply\.com\/|data:image\/jpeg;base64,)/.test(src || ''); }
 
   // Bild über einem Anfangsbuchstaben: lädt es nicht, bleibt der Buchstabe stehen.
   function face(box, name, src) {
@@ -289,26 +301,44 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     }
     return box;
   }
-  function starText(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(n); }
+  function starView(n) {
+    var box = el('span', 'stars-view', '★★★★★');
+    var fill = el('span', '', '★★★★★');
+    fill.style.width = (n * 20) + '%';
+    box.appendChild(fill);
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', n.toLocaleString('de-DE') + ' von 5 Sternen');
+    return box;
+  }
   function starPicker(value, onPick) {
-    var box = el('div', 'picker');
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', 'Sterne');
+    var wrap = el('div', 'picker');
+    var row = el('div', 'picker-row');
+    var out = el('span', 'picker-value');
+    var current = value;
     function paint(v) {
-      Array.prototype.forEach.call(box.children, function (b, i) {
-        b.classList.toggle('on', i < v);
-        b.setAttribute('aria-pressed', String(i + 1 === v));
+      Array.prototype.forEach.call(row.children, function (star, i) {
+        star.firstChild.style.width = Math.max(0, Math.min(1, v - i)) * 100 + '%';
       });
+      out.textContent = v ? v.toLocaleString('de-DE') + ' von 5' : 'Linke Hälfte = halber Stern';
     }
     [1, 2, 3, 4, 5].forEach(function (n) {
-      var b = el('button', '', '★');
-      b.type = 'button';
-      b.setAttribute('aria-label', n + ' von 5 Sternen');
-      b.addEventListener('click', function () { paint(n); onPick(n); });
-      box.appendChild(b);
+      var star = el('span', 'star', '★');
+      star.insertBefore(el('i', '', '★'), star.firstChild);
+      [n - 0.5, n].forEach(function (v) {
+        var b = el('button');
+        b.type = 'button';
+        b.setAttribute('aria-label', v.toLocaleString('de-DE') + ' von 5 Sternen');
+        b.addEventListener('click', function () { current = v; paint(v); onPick(v); });
+        b.addEventListener('mouseenter', function () { paint(v); });
+        star.appendChild(b);
+      });
+      row.appendChild(star);
     });
+    row.addEventListener('mouseleave', function () { paint(current); });
+    wrap.appendChild(row);
+    wrap.appendChild(out);
     paint(value);
-    return box;
+    return wrap;
   }
   function priceValue(r) {
     var m = String(r.price || '').match(/\d+([.,]\d+)?/);
@@ -331,7 +361,7 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
       if (r.price) card.appendChild(el('span', 'badge', r.price));
       var info = el('div', 'info');
       info.appendChild(el('b', '', r.name));
-      info.appendChild(el('span', 'gold', starText(r.stars)));
+      info.appendChild(starView(r.stars));
       card.appendChild(info);
       card.addEventListener('click', function () { openDetail(r); });
       grid.appendChild(card);
@@ -393,9 +423,10 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     formStars = 0;
     $('source').value = '';
     $('load-status').textContent = '';
+    $('save-error').textContent = '';
     face($('preview'), '', '');
     $('add-stars').textContent = '';
-    $('add-stars').appendChild(starPicker(0, function (n) { formStars = n; $('load-status').textContent = ''; }));
+    $('add-stars').appendChild(starPicker(0, function (n) { formStars = n; $('save-error').textContent = ''; }));
   }
 
   // DOMParser führt keine Skripte aus und lädt nichts nach.
@@ -411,7 +442,8 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
       $('load-status').textContent = 'Darin wurde kein Tutorprofil gefunden. Bitte den ganzen Quelltext eines einzelnen Profils kopieren.';
       return;
     }
-    var img = meta('image');
+    var found = html.match(/https:\/\/avatars\.preply\.com\/[^"'\s<>\\)]+/);
+    var img = isAvatar(meta('image')) ? meta('image') : (found ? found[0] : '');
     doc.querySelectorAll('script, style').forEach(function (n) { n.remove(); });
     var text = doc.body.textContent.replace(/\s+/g, ' ');
     var price = text.match(/([$€£] ?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)? ?[$€£])[^\d$€£]{0,40}?50[ -]?min/i);
@@ -421,7 +453,7 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     $('review-price').value = price ? price[1] + ' (50 Min.)' : '';
     face($('preview'), $('review-name').value, photo);
     $('source').value = '';
-    $('load-status').textContent = 'Übernommen: Name' + (photo ? ', Bild' : '') + (price ? ', Preis' : '') + '. Jetzt noch Sterne vergeben.';
+    $('load-status').textContent = 'Übernommen: Name' + (photo ? ', Bild' : ' (kein Bild gefunden)') + (price ? ', Preis' : '') + '. Jetzt noch Sterne vergeben.';
   }
 
   $('open-add').addEventListener('click', function () { resetForm(); addDialog.showModal(); });
@@ -443,24 +475,53 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
   $('search').addEventListener('input', render);
   $('sort').addEventListener('change', render);
 
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
+  form.addEventListener('submit', function (e) { e.preventDefault(); saveEntry(); });
+  form.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); saveEntry(); } });
+  $('save-btn').addEventListener('click', saveEntry);
+
+  // Eigenes Bild verkleinern, damit es in den Browserspeicher passt.
+  function useImage(file) {
+    if (!file || file.type.indexOf('image/') !== 0) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var side = Math.min(img.width, img.height), c = document.createElement('canvas');
+        c.width = c.height = Math.min(400, side);
+        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
+        photo = c.toDataURL('image/jpeg', 0.85);
+        face($('preview'), $('review-name').value, photo);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  $('photo-file').addEventListener('change', function () { useImage($('photo-file').files[0]); });
+  addDialog.addEventListener('paste', function (e) {
+    var file = e.clipboardData && e.clipboardData.files[0];
+    if (file) { e.preventDefault(); useImage(file); }
+  });
+
+  function saveEntry() {
     var name = $('review-name').value.trim();
-    if (!name) { $('review-name').value = ''; form.reportValidity(); return; }
-    if (!formStars) { $('load-status').textContent = 'Bitte vergib noch Sterne.'; $('load-status').scrollIntoView({ block: 'center' }); return; }
+    if (!name) { $('save-error').textContent = 'Bitte trag einen Namen ein.'; return; }
+    if (!formStars) { $('save-error').textContent = 'Bitte vergib noch Sterne.'; return; }
     var link = profileUrl($('review-link').value);
     var entry = { name: name, stars: formStars, note: $('review-note').value.trim(), price: $('review-price').value.trim(), link: link, photo: photo };
     var old = link ? reviews.findIndex(function (r) { return r.link === link; }) : -1;
     if (old > -1) {
       if (!entry.note) entry.note = reviews[old].note;
+      if (!entry.photo) entry.photo = reviews[old].photo;
       reviews.splice(old, 1);
     }
     reviews.unshift(entry);
-    save(); render(); addDialog.close();
-  });
+    save(); render();
+    if (!stored) { $('save-error').textContent = 'Der Browser lässt hier kein dauerhaftes Speichern zu. Öffne die heruntergeladene Datei direkt in Firefox.'; return; }
+    addDialog.close();
+  }
 
+  var current = location.hash === '#tutoren' ? 'tutoren' : 'rechner';
   function showView() {
-    var current = location.hash === '#tutoren' ? 'tutoren' : 'rechner';
     ['rechner', 'tutoren'].forEach(function (v) {
       $('view-' + v).hidden = v !== current;
       var a = document.querySelector('.menu a[href="#' + v + '"]');
@@ -468,7 +529,15 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     });
     document.querySelector('.wrap').classList.toggle('wide', current === 'tutoren');
   }
-  window.addEventListener('hashchange', showView);
+  document.querySelectorAll('.menu a').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      current = a.getAttribute('href').slice(1);
+      try { history.replaceState(null, '', '#' + current); } catch (err) {}
+      showView();
+    });
+  });
+  window.addEventListener('hashchange', function () { current = location.hash === '#tutoren' ? 'tutoren' : 'rechner'; showView(); });
   showView();
   render();
 })();
