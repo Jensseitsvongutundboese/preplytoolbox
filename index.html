@@ -181,7 +181,7 @@ textarea.text { resize: vertical; min-height: 72px; }
     <form id="review-form">
       <div class="field">
         <label for="review-link">Preply-Link</label>
-        <input class="text" id="review-link" type="url" inputmode="url" autocomplete="off" placeholder="https://preply.com/de/tutor/…">
+        <input class="text" id="review-link" type="url" inputmode="url" autocomplete="off" placeholder="https://preply.com/de/nachhilfelehrer/…">
         <p class="note" id="load-status" aria-live="polite"></p>
         <div class="who" id="preview" hidden></div>
       </div>
@@ -261,7 +261,7 @@ textarea.text { resize: vertical; min-height: 72px; }
   function profileUrl(v) {
     try {
       var u = new URL(v.trim());
-      if (u.protocol === 'https:' && /(^|\.)preply\.com$/.test(u.hostname) && /\/tutor\/\d+/.test(u.pathname)) return u.origin + u.pathname;
+      if (u.protocol === 'https:' && /(^|\.)preply\.com$/.test(u.hostname) && /\/(tutor|nachhilfelehrer)\/\d+/.test(u.pathname)) return u.origin + u.pathname;
     } catch (e) {}
     return '';
   }
@@ -295,7 +295,7 @@ textarea.text { resize: vertical; min-height: 72px; }
       var m = document.querySelector('meta[property="og:' + name + '"]');
       return m ? m.content : '';
     }
-    if (!/(^|\.)preply\.com$/.test(location.hostname) || !/\/tutor\/\d+/.test(location.pathname)) {
+    if (!/(^|\.)preply\.com$/.test(location.hostname) || !/\/(tutor|nachhilfelehrer)\/\d+/.test(location.pathname)) {
       alert('Bitte öffne zuerst ein Tutorprofil auf Preply.');
       return;
     }
