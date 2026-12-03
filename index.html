@@ -108,24 +108,54 @@ legend, .field label { font-size: 13px; font-weight: 500; color: var(--muted); p
   .row-fields .field:last-child { grid-column: 1 / -1; }
 }
 
-h2 { font-family: var(--font-display); font-weight: 700; font-size: 21px; line-height: 1.2; margin: 0; }
-.text { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; padding: 9px 10px; }
-textarea.text { resize: vertical; min-height: 72px; }
-.text:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-#review-form { display: flex; flex-direction: column; gap: 12px; }
-.save { align-self: flex-start; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-family: var(--font-body); font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
-.save:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.review { border-top: 1px solid var(--line); padding-top: 12px; overflow-wrap: anywhere; }
-.review p { margin: 2px 0 4px; white-space: pre-wrap; }
-.stars { color: var(--accent); letter-spacing: 2px; margin-left: 8px; white-space: nowrap; }
+.wrap.wide { max-width: 900px; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1.2; margin: 0; }
+.text { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; padding: 10px 12px; }
+textarea.text { resize: vertical; min-height: 76px; }
+.text:focus-visible, .cta:focus-visible, .card:focus-visible, .x:focus-visible, .picker button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .menu { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
 .menu a { padding: 8px 14px; color: var(--muted); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
 .menu a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
 .view { display: flex; flex-direction: column; gap: 16px; }
-.avatar { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
+.view[hidden] { display: none; }
+.hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 22px; border-radius: 18px; color: #fff; background: linear-gradient(120deg, #0B7A63, #1F5FA8 60%, #7A3FA0); }
+.hero p { margin: 4px 0 0; opacity: 0.9; }
+.hero .cta { background: #fff; color: #13201B; }
+.cta { display: inline-block; align-self: stretch; text-align: center; text-decoration: none; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-family: var(--font-body); font-size: 15px; font-weight: 600; padding: 11px 20px; cursor: pointer; }
+.hero .cta { align-self: center; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; }
+.tools[hidden] { display: none; }
+.tools input { flex: 1 1 200px; }
+.tools select { width: auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--muted); border: 2px dashed var(--line); border-radius: 18px; padding: 44px 16px; margin: 0; }
+.card { position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; cursor: pointer; transition: transform .18s, box-shadow .18s; }
+.card:hover { transform: translateY(-5px); box-shadow: 0 14px 30px rgba(0,0,0,.18); }
+.face { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; background: linear-gradient(135deg, hsl(var(--hue, 160) 55% 45%), hsl(calc(var(--hue, 160) + 60) 55% 35%)); color: #fff; font-family: var(--font-display); font-size: 56px; flex: none; }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.face.small { width: 72px; border-radius: 50%; font-size: 28px; }
+.face.big-face { width: 180px; align-self: center; border-radius: 50%; font-size: 72px; }
+.badge { position: absolute; top: 10px; right: 10px; max-width: calc(100% - 20px); background: rgba(0,0,0,.72); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; }
+.info { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; overflow-wrap: anywhere; }
+.gold { color: #E9A400; letter-spacing: 2px; }
+dialog { width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 22px; background: var(--surface); color: var(--fg); overflow: auto; }
+dialog::backdrop { background: rgba(8,15,12,.62); backdrop-filter: blur(6px); }
+dialog[open] { animation: pop .22s ease-out; }
+@keyframes pop { from { transform: translateY(18px) scale(.96); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } .card { transition: none; } }
+.sheet { display: flex; flex-direction: column; gap: 14px; padding: 24px 20px; }
+.sheet h2 { text-align: center; overflow-wrap: anywhere; }
+.x { align-self: flex-end; margin: -12px -8px -20px 0; position: relative; z-index: 1; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--bg); color: var(--fg); cursor: pointer; }
+.drop { display: flex; flex-direction: column; gap: 8px; border: 2px dashed var(--accent); background: var(--accent-soft); border-radius: 14px; padding: 12px; font-size: 13px; }
+#review-form { display: flex; flex-direction: column; gap: 12px; }
 .who { display: flex; align-items: center; gap: 12px; }
-#source-go { align-self: flex-start; }
-.review a { color: var(--accent); font-size: 13px; margin-right: 12px; }
+.grow { flex: 1; }
+.cap { font-size: 13px; font-weight: 500; color: var(--muted); }
+label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
+.picker { display: flex; justify-content: center; gap: 2px; }
+.picker button { border: 0; background: none; padding: 0 3px; font-size: 34px; line-height: 1.1; color: var(--line); cursor: pointer; transition: transform .1s; }
+.picker button:hover { transform: scale(1.2); }
+.picker button.on { color: #E9A400; }
 </style>
 
 <main class="wrap">
@@ -163,241 +193,283 @@ textarea.text { resize: vertical; min-height: 72px; }
   </div>
 
   <div class="view" id="view-tutoren" hidden>
-  <section class="panel" aria-labelledby="review-title">
-    <h2 id="review-title">Tutoren bewerten</h2>
-    <div class="field">
-      <label for="source">Quelltext der Profilseite hier einfügen</label>
-      <textarea class="text" id="source" spellcheck="false"></textarea>
-      <button type="button" class="save" id="source-go">Übernehmen</button>
-      <label for="source-file">… oder gespeicherte HTML-Datei wählen</label>
-      <input type="file" id="source-file" accept=".html,.htm,text/html">
-      <p class="note" id="load-status" aria-live="polite"></p>
-      <p class="note">Auf dem Tutorprofil: Rechtsklick → „Seitenquelltext anzeigen“, alles markieren, kopieren.</p>
+    <div class="hero">
+      <div>
+        <h2>Deine Tutoren</h2>
+        <p id="stats" aria-live="polite"></p>
+      </div>
+      <button type="button" class="cta" id="open-add">+ Tutor hinzufügen</button>
     </div>
-    <form id="review-form">
-      <div class="field">
-        <label for="review-link">Preply-Link</label>
-        <input class="text" id="review-link" type="url" inputmode="url" autocomplete="off" placeholder="https://preply.com/de/nachhilfelehrer/…">
-        <div class="who" id="preview" hidden></div>
-      </div>
-      <div class="field">
-        <label for="review-name">Name</label>
-        <input class="text" id="review-name" type="text" autocomplete="off" required>
-      </div>
-      <div class="field">
-        <label for="review-price">Preis</label>
-        <input class="text" id="review-price" type="text" autocomplete="off" placeholder="z. B. 20 $">
-      </div>
-      <fieldset>
-        <legend>Sterne</legend>
-        <div class="tiers" id="review-stars"></div>
-      </fieldset>
-      <div class="field">
-        <label for="review-note">Notiz</label>
-        <textarea class="text" id="review-note"></textarea>
-      </div>
-      <button type="submit" class="save">Bewertung speichern</button>
-    </form>
-    <p class="note" id="review-status" aria-live="polite"></p>
-    <div class="rows" id="review-list"></div>
-    <p class="note">Die Bewertungen werden nur in diesem Browser gespeichert und nicht auf GitHub hochgeladen. Wenn du die Browserdaten löschst, sind sie weg.</p>
-  </section>
+    <div class="tools" id="tools">
+      <input class="text" id="search" type="search" placeholder="Suchen nach Name oder Notiz" aria-label="Suchen">
+      <select class="text" id="sort" aria-label="Sortieren">
+        <option value="new">Neueste zuerst</option>
+        <option value="stars">Beste zuerst</option>
+        <option value="price">Günstigste zuerst</option>
+        <option value="name">Name A–Z</option>
+      </select>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="note">Deine Bewertungen werden nur in diesem Browser gespeichert und nicht auf GitHub hochgeladen. Wenn du die Browserdaten löschst, sind sie weg.</p>
   </div>
+
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <div class="sheet">
+      <button type="button" class="x" data-close aria-label="Schließen">✕</button>
+      <h2 id="add-title">Neuer Tutor</h2>
+      <div class="drop" id="drop">
+        <label for="source">Quelltext der Profilseite hier einfügen</label>
+        <textarea class="text" id="source" spellcheck="false" placeholder="Einfügen, den Rest erledigt die Toolbox"></textarea>
+        <label for="source-file">oder gespeicherte HTML-Datei wählen oder hierher ziehen</label>
+        <input type="file" id="source-file" accept=".html,.htm,text/html">
+        <p class="note">Auf dem Tutorprofil: Rechtsklick → „Seitenquelltext anzeigen“, alles markieren, kopieren.</p>
+        <p class="note" id="load-status" aria-live="polite"></p>
+      </div>
+      <form id="review-form">
+        <div class="who"><div class="face small" id="preview"></div>
+          <div class="field grow"><label for="review-name">Name</label><input class="text" id="review-name" type="text" autocomplete="off" required></div>
+        </div>
+        <div class="field"><label for="review-price">Preis</label><input class="text" id="review-price" type="text" autocomplete="off" placeholder="z. B. 20 $"></div>
+        <div class="field"><label for="review-link">Preply-Link</label><input class="text" id="review-link" type="url" autocomplete="off" placeholder="https://preply.com/de/nachhilfelehrer/…"></div>
+        <div class="field"><span class="cap">Deine Sterne</span><div id="add-stars"></div></div>
+        <div class="field"><label for="review-note">Notiz</label><textarea class="text" id="review-note"></textarea></div>
+        <button type="submit" class="cta">Speichern</button>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="detail-dialog" aria-label="Tutorprofil">
+    <div class="sheet" id="detail"></div>
+  </dialog>
 </main>
 
 <script>
 (function () {
   var KEY = 'preply-bewertungen';
-  var form = document.getElementById('review-form');
-  var elName = document.getElementById('review-name');
-  var elNote = document.getElementById('review-note');
-  var elPrice = document.getElementById('review-price');
-  var elStars = document.getElementById('review-stars');
-  var elList = document.getElementById('review-list');
-  var elStatus = document.getElementById('review-status');
-  var elLink = document.getElementById('review-link');
-  var elLoadStatus = document.getElementById('load-status');
-  var elPreview = document.getElementById('preview');
-  var photo = '';
-  var reviews = [];
-  var stored = true;
+  function $(id) { return document.getElementById(id); }
+  var grid = $('grid'), form = $('review-form'), addDialog = $('add-dialog'), detailDialog = $('detail-dialog');
+  var reviews = [], stored = true, photo = '', formStars = 0;
 
   try {
     var d = JSON.parse(localStorage.getItem(KEY) || '[]');
     if (Array.isArray(d)) reviews = d;
   } catch (e) {}
 
-  for (var i = 1; i <= 5; i++) {
-    var label = document.createElement('label');
-    label.className = 'tier';
-    var input = document.createElement('input');
-    input.type = 'radio';
-    input.name = 'stars';
-    input.value = String(i);
-    input.required = true;
-    var span = document.createElement('span');
-    span.textContent = i + ' ★';
-    label.appendChild(input);
-    label.appendChild(span);
-    elStars.appendChild(label);
-  }
-
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(reviews)); stored = true; } catch (e) { stored = false; }
   }
-
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
-    n.textContent = text;
+    if (text) n.textContent = text;
     return n;
   }
-
   function profileUrl(v) {
     try {
-      var u = new URL(v.trim());
+      var u = new URL(String(v || '').trim());
       if (u.protocol === 'https:' && /(^|\.)preply\.com$/.test(u.hostname) && /\/(tutor|nachhilfelehrer)\/\d+/.test(u.pathname)) return u.origin + u.pathname;
     } catch (e) {}
     return '';
   }
+  function isAvatar(src) { return /^https:\/\/avatars\.preply\.com\//.test(src || ''); }
 
-  function avatar(src) {
-    var img = document.createElement('img');
-    img.className = 'avatar';
-    img.alt = '';
-    img.referrerPolicy = 'no-referrer';
-    img.onerror = function () { img.remove(); };
-    img.src = src;
-    return img;
+  // Bild über einem Anfangsbuchstaben: lädt es nicht, bleibt der Buchstabe stehen.
+  function face(box, name, src) {
+    box.textContent = '';
+    var initial = (name || '?').trim().charAt(0).toUpperCase() || '?';
+    box.style.setProperty('--hue', String((initial.charCodeAt(0) * 47) % 360));
+    box.appendChild(el('span', '', initial));
+    if (isAvatar(src)) {
+      var img = el('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = function () { img.remove(); };
+      img.src = src;
+      box.appendChild(img);
+    }
+    return box;
+  }
+  function starText(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(n); }
+  function starPicker(value, onPick) {
+    var box = el('div', 'picker');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Sterne');
+    function paint(v) {
+      Array.prototype.forEach.call(box.children, function (b, i) {
+        b.classList.toggle('on', i < v);
+        b.setAttribute('aria-pressed', String(i + 1 === v));
+      });
+    }
+    [1, 2, 3, 4, 5].forEach(function (n) {
+      var b = el('button', '', '★');
+      b.type = 'button';
+      b.setAttribute('aria-label', n + ' von 5 Sternen');
+      b.addEventListener('click', function () { paint(n); onPick(n); });
+      box.appendChild(b);
+    });
+    paint(value);
+    return box;
+  }
+  function priceValue(r) {
+    var m = String(r.price || '').match(/\d+([.,]\d+)?/);
+    return m ? parseFloat(m[0].replace(',', '.')) : Infinity;
   }
 
-  function isAvatar(src) {
-    return /^https:\/\/avatars\.preply\.com\//.test(src);
+  function render() {
+    var q = $('search').value.trim().toLowerCase();
+    var sort = $('sort').value;
+    var list = reviews.filter(function (r) { return (r.name + ' ' + (r.note || '')).toLowerCase().indexOf(q) > -1; });
+    if (sort === 'stars') list.sort(function (a, b) { return b.stars - a.stars; });
+    if (sort === 'price') list.sort(function (a, b) { return priceValue(a) - priceValue(b); });
+    if (sort === 'name') list.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
+
+    grid.textContent = '';
+    list.forEach(function (r) {
+      var card = el('button', 'card');
+      card.type = 'button';
+      card.appendChild(face(el('div', 'face'), r.name, r.photo));
+      if (r.price) card.appendChild(el('span', 'badge', r.price));
+      var info = el('div', 'info');
+      info.appendChild(el('b', '', r.name));
+      info.appendChild(el('span', 'gold', starText(r.stars)));
+      card.appendChild(info);
+      card.addEventListener('click', function () { openDetail(r); });
+      grid.appendChild(card);
+    });
+    if (!list.length) grid.appendChild(el('p', 'empty', reviews.length ? 'Nichts gefunden.' : 'Noch niemand da. Füge deinen ersten Tutor hinzu.'));
+
+    var sum = reviews.reduce(function (a, r) { return a + r.stars; }, 0);
+    var text = reviews.length
+      ? reviews.length + (reviews.length === 1 ? ' Tutor' : ' Tutoren') + ' · Schnitt ' + (sum / reviews.length).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ★'
+      : 'Deine persönliche Rangliste';
+    if (!stored) text += ' · Speichern im Browser ist nicht möglich';
+    $('stats').textContent = text;
+    $('tools').hidden = reviews.length < 2;
+    if (reviews.length < 2) $('search').value = '';
   }
 
-  function clearProfile() {
+  function openDetail(r) {
+    var box = $('detail');
+    box.textContent = '';
+    var x = el('button', 'x', '✕');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Schließen');
+    x.addEventListener('click', function () { detailDialog.close(); });
+    box.appendChild(x);
+    box.appendChild(face(el('div', 'face big-face'), r.name, r.photo));
+    box.appendChild(el('h2', '', r.name));
+    box.appendChild(starPicker(r.stars, function (n) { r.stars = n; save(); render(); }));
+    [['price', 'Preis', 'input'], ['note', 'Notiz', 'textarea']].forEach(function (f) {
+      var wrap = el('label', 'field', f[1]);
+      var input = el(f[2], 'text');
+      input.value = r[f[0]] || '';
+      input.addEventListener('input', function () { r[f[0]] = input.value; save(); render(); });
+      wrap.appendChild(input);
+      box.appendChild(wrap);
+    });
+    if (profileUrl(r.link)) {
+      var a = el('a', 'cta', 'Profil auf Preply öffnen ↗');
+      a.href = profileUrl(r.link);
+      a.target = '_blank';
+      a.rel = 'noopener';
+      box.appendChild(a);
+    }
+    box.appendChild(el('p', 'note', 'Änderungen werden sofort gespeichert.'));
+    var rm = el('button', 'link', 'Tutor löschen');
+    rm.type = 'button';
+    var sure = false;
+    rm.addEventListener('click', function () {
+      if (!sure) { sure = true; rm.textContent = 'Wirklich löschen? Noch einmal klicken.'; return; }
+      reviews.splice(reviews.indexOf(r), 1);
+      save(); render(); detailDialog.close();
+    });
+    box.appendChild(rm);
+    detailDialog.showModal();
+  }
+
+  function resetForm() {
+    form.reset();
     photo = '';
-    elPreview.hidden = true;
-    elPreview.innerHTML = '';
-    elLoadStatus.textContent = '';
+    formStars = 0;
+    $('source').value = '';
+    $('load-status').textContent = '';
+    face($('preview'), '', '');
+    $('add-stars').textContent = '';
+    $('add-stars').appendChild(starPicker(0, function (n) { formStars = n; $('load-status').textContent = ''; }));
   }
-
-  elLink.addEventListener('input', clearProfile);
 
   // DOMParser führt keine Skripte aus und lädt nichts nach.
   function readProfile(html) {
+    if (!html.trim()) return;
     var doc = new DOMParser().parseFromString(html, 'text/html');
     function meta(name) {
       var m = doc.querySelector('meta[property="og:' + name + '"]');
       return m ? m.content : '';
     }
     var link = profileUrl(meta('url'));
-    var img = meta('image');
-    if (!link || !isAvatar(img)) {
-      elLoadStatus.textContent = 'Darin wurde kein Tutorprofil gefunden. Bitte den ganzen Quelltext eines einzelnen Profils kopieren.';
+    if (!link) {
+      $('load-status').textContent = 'Darin wurde kein Tutorprofil gefunden. Bitte den ganzen Quelltext eines einzelnen Profils kopieren.';
       return;
     }
+    var img = meta('image');
     doc.querySelectorAll('script, style').forEach(function (n) { n.remove(); });
     var text = doc.body.textContent.replace(/\s+/g, ' ');
     var price = text.match(/([$€£] ?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)? ?[$€£])[^\d$€£]{0,40}?50[ -]?min/i);
-
-    form.reset();
-    clearProfile();
-    elLink.value = link;
-    elName.value = meta('title').split(',')[0].trim();
-    elPrice.value = price ? price[1] + ' (50 Min.)' : '';
-    photo = img;
-    elPreview.appendChild(avatar(photo));
-    elPreview.appendChild(el('span', 'note', price ? 'Übernommen. Jetzt Sterne wählen und speichern.' : 'Übernommen. Den Preis bitte selbst eintragen.'));
-    elPreview.hidden = false;
-    elSource.value = '';
+    photo = isAvatar(img) ? img : '';
+    $('review-link').value = link;
+    $('review-name').value = meta('title').split(',')[0].trim();
+    $('review-price').value = price ? price[1] + ' (50 Min.)' : '';
+    face($('preview'), $('review-name').value, photo);
+    $('source').value = '';
+    $('load-status').textContent = 'Übernommen: Name' + (photo ? ', Bild' : '') + (price ? ', Preis' : '') + '. Jetzt noch Sterne vergeben.';
   }
 
-  var elSource = document.getElementById('source');
-  var elFile = document.getElementById('source-file');
-  document.getElementById('source-go').addEventListener('click', function () { readProfile(elSource.value); });
-  elFile.addEventListener('change', function () {
-    var file = elFile.files[0];
-    if (!file) return;
-    file.text().then(readProfile);
-    elFile.value = '';
+  $('open-add').addEventListener('click', function () { resetForm(); addDialog.showModal(); });
+  addDialog.querySelector('[data-close]').addEventListener('click', function () { addDialog.close(); });
+  detailDialog.addEventListener('click', function (e) { if (e.target === detailDialog) detailDialog.close(); });
+  $('source').addEventListener('input', function () { readProfile($('source').value); });
+  $('source-file').addEventListener('change', function () {
+    var file = $('source-file').files[0];
+    if (file) file.text().then(readProfile);
+    $('source-file').value = '';
   });
-
-  function render() {
-    elList.innerHTML = '';
-    var sum = 0;
-    reviews.forEach(function (r, index) {
-      sum += r.stars;
-      var item = el('div', 'review', '');
-      var head = el('div', '', '');
-      head.appendChild(el('b', '', r.name));
-      var stars = el('span', 'stars', '★★★★★'.slice(0, r.stars) + '☆☆☆☆☆'.slice(r.stars));
-      stars.setAttribute('aria-label', r.stars + ' von 5 Sternen');
-      head.appendChild(stars);
-      if (r.photo) {
-        var who = el('div', 'who', '');
-        var pic = avatar(r.photo);
-        if (r.link && profileUrl(r.link)) {
-          var picLink = el('a', '', '');
-          picLink.href = r.link;
-          picLink.target = '_blank';
-          picLink.rel = 'noopener';
-          picLink.setAttribute('aria-label', 'Profil von ' + r.name + ' öffnen');
-          pic.alt = '';
-          picLink.appendChild(pic);
-          who.appendChild(picLink);
-        } else {
-          who.appendChild(pic);
-        }
-        who.appendChild(head);
-        item.appendChild(who);
-      } else {
-        item.appendChild(head);
-      }
-      if (r.price) item.appendChild(el('p', '', 'Preis: ' + r.price));
-      if (r.note) item.appendChild(el('p', '', r.note));
-      if (r.link && profileUrl(r.link)) {
-        var a = el('a', '', 'Profil öffnen ↗');
-        a.href = r.link;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        item.appendChild(a);
-      }
-      var rm = el('button', 'link', 'Löschen');
-      rm.type = 'button';
-      rm.addEventListener('click', function () { reviews.splice(index, 1); save(); render(); });
-      item.appendChild(rm);
-      elList.appendChild(item);
-    });
-    var text = reviews.length
-      ? reviews.length + (reviews.length === 1 ? ' Bewertung' : ' Bewertungen') + ', Schnitt ' + (sum / reviews.length).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' von 5'
-      : 'Noch keine Bewertungen.';
-    if (!stored) text += ' Speichern im Browser ist nicht möglich.';
-    elStatus.textContent = text;
-  }
+  $('drop').addEventListener('dragover', function (e) { e.preventDefault(); });
+  $('drop').addEventListener('drop', function (e) {
+    var file = e.dataTransfer.files[0];
+    if (!file) return;
+    e.preventDefault();
+    file.text().then(readProfile);
+  });
+  $('search').addEventListener('input', render);
+  $('sort').addEventListener('change', render);
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var name = elName.value.trim();
-    if (!name) { elName.value = ''; form.reportValidity(); return; }
-    reviews.unshift({ name: name, stars: Number(form.elements.stars.value), note: elNote.value.trim(), price: elPrice.value.trim(), link: profileUrl(elLink.value), photo: photo });
-    save();
-    form.reset();
-    clearProfile();
-    render();
+    var name = $('review-name').value.trim();
+    if (!name) { $('review-name').value = ''; form.reportValidity(); return; }
+    if (!formStars) { $('load-status').textContent = 'Bitte vergib noch Sterne.'; $('load-status').scrollIntoView({ block: 'center' }); return; }
+    var link = profileUrl($('review-link').value);
+    var entry = { name: name, stars: formStars, note: $('review-note').value.trim(), price: $('review-price').value.trim(), link: link, photo: photo };
+    var old = link ? reviews.findIndex(function (r) { return r.link === link; }) : -1;
+    if (old > -1) {
+      if (!entry.note) entry.note = reviews[old].note;
+      reviews.splice(old, 1);
+    }
+    reviews.unshift(entry);
+    save(); render(); addDialog.close();
   });
 
   function showView() {
     var current = location.hash === '#tutoren' ? 'tutoren' : 'rechner';
     ['rechner', 'tutoren'].forEach(function (v) {
-      document.getElementById('view-' + v).hidden = v !== current;
+      $('view-' + v).hidden = v !== current;
       var a = document.querySelector('.menu a[href="#' + v + '"]');
       if (v === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    document.querySelector('.wrap').classList.toggle('wide', current === 'tutoren');
   }
   window.addEventListener('hashchange', showView);
   showView();
-
   render();
 })();
 </script>
