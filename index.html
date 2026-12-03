@@ -135,7 +135,10 @@ textarea.text { resize: vertical; min-height: 76px; }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .face.small { width: 72px; border-radius: 50%; font-size: 28px; }
 .face.big-face { width: 180px; align-self: center; border-radius: 50%; font-size: 72px; }
-.badge { position: absolute; top: 10px; right: 10px; max-width: calc(100% - 20px); background: rgba(0,0,0,.72); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; }
+.price { font-weight: 600; }
+.lang { align-self: center; padding: 4px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.lang:empty { display: none; }
+.badge { position: absolute; z-index: 1; top: 10px; left: 10px; max-width: calc(100% - 20px); background: rgba(0,0,0,.72); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; }
 .info { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; overflow-wrap: anywhere; }
 
 .stars-view { position: relative; align-self: flex-start; color: var(--line); letter-spacing: 2px; white-space: nowrap; }
@@ -211,7 +214,7 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
       <button type="button" class="cta" id="open-add">+ Tutor hinzufügen</button>
     </div>
     <div class="tools" id="tools">
-      <input class="text" id="search" type="search" placeholder="Suchen nach Name oder Notiz" aria-label="Suchen">
+      <input class="text" id="search" type="search" placeholder="Suchen nach Name, Sprache oder Notiz" aria-label="Suchen">
       <select class="text" id="sort" aria-label="Sortieren">
         <option value="new">Neueste zuerst</option>
         <option value="stars">Beste zuerst</option>
@@ -230,12 +233,13 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
       <div class="drop" id="drop">
         <label for="source">Quelltext der Profilseite hier einfügen</label>
         <textarea class="text" id="source" spellcheck="false" placeholder="Einfügen, den Rest erledigt die Toolbox"></textarea>
-        <label for="source-file">oder gespeicherte HTML-Datei wählen oder hierher ziehen</label>
+        <label for="source-file">oder gespeicherte HTML-Datei wählen. Fürs Bild: HTML-Datei und den Ordner „…_files“ zusammen hierher ziehen</label>
         <input type="file" id="source-file" accept=".html,.htm,text/html">
         <p class="note">Auf dem Tutorprofil: Rechtsklick → „Seitenquelltext anzeigen“, alles markieren, kopieren.</p>
         <p class="note" id="load-status" aria-live="polite"></p>
       </div>
       <form id="review-form">
+        <div class="field"><label for="review-lang">Unterrichtet</label><input class="text" id="review-lang" type="text" autocomplete="off" placeholder="z. B. Portugiesisch"></div>
         <div class="who"><div class="face small" id="preview"></div>
           <div class="field grow"><label for="review-name">Name</label><input class="text" id="review-name" type="text" autocomplete="off"></div>
         </div>
@@ -265,6 +269,7 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
   try {
     var d = JSON.parse(localStorage.getItem(KEY) || '[]');
     if (Array.isArray(d)) reviews = d;
+    reviews.forEach(function (r) { if (r.price) r.price = r.price.replace(' (50 Min.)', ''); });
   } catch (e) {}
 
   function save() {
@@ -348,7 +353,7 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
   function render() {
     var q = $('search').value.trim().toLowerCase();
     var sort = $('sort').value;
-    var list = reviews.filter(function (r) { return (r.name + ' ' + (r.note || '')).toLowerCase().indexOf(q) > -1; });
+    var list = reviews.filter(function (r) { return (r.name + ' ' + (r.lang || '') + ' ' + (r.note || '')).toLowerCase().indexOf(q) > -1; });
     if (sort === 'stars') list.sort(function (a, b) { return b.stars - a.stars; });
     if (sort === 'price') list.sort(function (a, b) { return priceValue(a) - priceValue(b); });
     if (sort === 'name') list.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
@@ -358,10 +363,11 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
       var card = el('button', 'card');
       card.type = 'button';
       card.appendChild(face(el('div', 'face'), r.name, r.photo));
-      if (r.price) card.appendChild(el('span', 'badge', r.price));
+      if (r.lang) card.appendChild(el('span', 'badge', r.lang));
       var info = el('div', 'info');
       info.appendChild(el('b', '', r.name));
       info.appendChild(starView(r.stars));
+      if (r.price) info.appendChild(el('span', 'price', r.price));
       card.appendChild(info);
       card.addEventListener('click', function () { openDetail(r); });
       grid.appendChild(card);
@@ -386,14 +392,16 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     x.setAttribute('aria-label', 'Schließen');
     x.addEventListener('click', function () { detailDialog.close(); });
     box.appendChild(x);
+    var top = el('span', 'lang', r.lang ? 'Unterrichtet ' + r.lang : '');
+    box.appendChild(top);
     box.appendChild(face(el('div', 'face big-face'), r.name, r.photo));
     box.appendChild(el('h2', '', r.name));
     box.appendChild(starPicker(r.stars, function (n) { r.stars = n; save(); render(); }));
-    [['price', 'Preis', 'input'], ['note', 'Notiz', 'textarea']].forEach(function (f) {
+    [['lang', 'Sprache', 'input'], ['price', 'Preis', 'input'], ['note', 'Notiz', 'textarea']].forEach(function (f) {
       var wrap = el('label', 'field', f[1]);
       var input = el(f[2], 'text');
       input.value = r[f[0]] || '';
-      input.addEventListener('input', function () { r[f[0]] = input.value; save(); render(); });
+      input.addEventListener('input', function () { r[f[0]] = input.value; if (f[0] === 'lang') top.textContent = input.value ? 'Unterrichtet ' + input.value : ''; save(); render(); });
       wrap.appendChild(input);
       box.appendChild(wrap);
     });
@@ -450,10 +458,22 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     photo = isAvatar(img) ? img : '';
     $('review-link').value = link;
     $('review-name').value = meta('title').split(',')[0].trim();
-    $('review-price').value = price ? price[1] + ' (50 Min.)' : '';
+    var lang = meta('title').match(/Lerne mit ([^|]+?)-Lehrkräften|Learn with ([^|]+?) (?:Tutors|Teachers)|(?:Lehrer(?:in)?|Lehrkraft) für ([^|,]+)/);
+    $('review-lang').value = lang ? (lang[1] || lang[2] || lang[3]).trim() : '';
+    $('review-price').value = price ? price[1] : '';
     face($('preview'), $('review-name').value, photo);
     $('source').value = '';
-    $('load-status').textContent = 'Übernommen: Name' + (photo ? ', Bild' : ' (kein Bild gefunden)') + (price ? ', Preis' : '') + '. Jetzt noch Sterne vergeben.';
+    $('load-status').textContent = 'Übernommen: Name' + (price ? ', Preis' : '') + '. Jetzt noch Sterne vergeben.';
+    var stem = img.split('?')[0].split('/').pop().replace(/\.[a-z]+$/i, '');
+    if (photo) {
+      var probe = new Image();
+      probe.referrerPolicy = 'no-referrer';
+      probe.onerror = function () {
+        if (photo === img) $('load-status').textContent += ' Das Bild lädt nicht von Preply: wähle bei „Bild fehlt?“ aus dem Ordner „…_files“ die Datei, die mit „' + stem + '“ beginnt.';
+      };
+      probe.src = img;
+    }
+    return stem;
   }
 
   $('open-add').addEventListener('click', function () { resetForm(); addDialog.showModal(); });
@@ -467,11 +487,46 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
   });
   $('drop').addEventListener('dragover', function (e) { e.preventDefault(); });
   $('drop').addEventListener('drop', function (e) {
-    var file = e.dataTransfer.files[0];
-    if (!file) return;
+    if (!e.dataTransfer.files.length) return;
     e.preventDefault();
-    file.text().then(readProfile);
+    // Einträge sofort abholen, nach dem Ereignis sind sie nicht mehr lesbar.
+    var entries = Array.prototype.map.call(e.dataTransfer.items || [], function (item) {
+      return item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+    }).filter(Boolean);
+    var plain = Array.prototype.slice.call(e.dataTransfer.files);
+    var all = entries.length ? Promise.all(entries.map(filesIn)).then(function (l) { return [].concat.apply([], l); }) : Promise.resolve(plain);
+    all.then(readDropped);
   });
+
+  function filesIn(entry) {
+    return new Promise(function (done) {
+      if (entry.isFile) { entry.file(function (f) { done([f]); }, function () { done([]); }); return; }
+      var reader = entry.createReader(), found = [];
+      (function next() {
+        reader.readEntries(function (batch) {
+          if (!batch.length) { Promise.all(found.map(filesIn)).then(function (l) { done([].concat.apply([], l)); }); return; }
+          found = found.concat(batch);
+          next();
+        }, function () { done([]); });
+      })();
+    });
+  }
+
+  // Die gespeicherte Seite zuerst lesen, dann das passende Profilbild aus dem Ordner nehmen.
+  function readDropped(files) {
+    var pages = files.filter(function (f) { return /\.html?$/i.test(f.name); });
+    var page = pages.filter(function (f) { return f.size > 100000; })[0] || pages[0];
+    if (!page) return;
+    page.text().then(function (html) {
+      var stem = readProfile(html);
+      if (!stem) return;
+      var image = files.filter(function (f) { return f.name.indexOf(stem) === 0 && /^image\//.test(f.type); })[0];
+      if (image) {
+        useImage(image);
+        $('load-status').textContent = 'Übernommen, Bild aus dem Ordner. Jetzt noch Sterne vergeben.';
+      }
+    });
+  }
   $('search').addEventListener('input', render);
   $('sort').addEventListener('change', render);
 
@@ -507,10 +562,11 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     if (!name) { $('save-error').textContent = 'Bitte trag einen Namen ein.'; return; }
     if (!formStars) { $('save-error').textContent = 'Bitte vergib noch Sterne.'; return; }
     var link = profileUrl($('review-link').value);
-    var entry = { name: name, stars: formStars, note: $('review-note').value.trim(), price: $('review-price').value.trim(), link: link, photo: photo };
+    var entry = { name: name, lang: $('review-lang').value.trim(), stars: formStars, note: $('review-note').value.trim(), price: $('review-price').value.trim(), link: link, photo: photo };
     var old = link ? reviews.findIndex(function (r) { return r.link === link; }) : -1;
     if (old > -1) {
       if (!entry.note) entry.note = reviews[old].note;
+      if (!entry.lang) entry.lang = reviews[old].lang;
       if (!entry.photo) entry.photo = reviews[old].photo;
       reviews.splice(old, 1);
     }
