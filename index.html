@@ -304,7 +304,9 @@ textarea.text { resize: vertical; min-height: 72px; }
     if (!window.open(url, '_blank')) location.href = url;
   }
 
-  var code = 'javascript:' + encodeURIComponent('(' + grab.toString() + ')(' + JSON.stringify(location.href.split('#')[0]) + ');void 0');
+  // In einer Vorschau (about:srcdoc, lokale Datei) zeigt die Adresse nicht auf die Toolbox.
+  var home = /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://jensseitsvongutundboese.github.io/preplytoolbox/';
+  var code = 'javascript:' + encodeURIComponent('(' + grab.toString() + ')(' + JSON.stringify(home) + ');void 0');
   var elBm = document.getElementById('bm');
   var elBmCopy = document.getElementById('bm-copy');
   elBm.href = code;
