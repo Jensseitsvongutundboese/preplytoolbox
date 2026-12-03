@@ -1,0 +1,349 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Preply-Rechner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: eine schmale Spalte. Provisionsstufe und Ergebnis oben, darunter eine Zeile pro Kursgruppe (Anzahl, Betrag, Kurs). */
+:root {
+  --bg: #EEF2F0;
+  --surface: #FFFFFF;
+  --fg: #13201B;
+  --muted: #5A6B64;
+  --line: #D5DDD9;
+  --accent: #0B7A63;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #DDF0EA;
+  --font-display: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1512;
+    --surface: #16201C;
+    --fg: #E6EFEB;
+    --muted: #93A69D;
+    --line: #28362F;
+    --accent: #3FCFAE;
+    --accent-ink: #06251D;
+    --accent-soft: #15352C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1512;
+  --surface: #16201C;
+  --fg: #E6EFEB;
+  --muted: #93A69D;
+  --line: #28362F;
+  --accent: #3FCFAE;
+  --accent-ink: #06251D;
+  --accent-soft: #15352C;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 28px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 6vw, 32px); line-height: 1.1; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend, .field label { font-size: 13px; font-weight: 500; color: var(--muted); padding: 0; }
+.tiers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tier { position: relative; }
+.tier input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.tier span { display: block; min-width: 62px; text-align: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--font-mono); font-weight: 500; font-size: 15px; background: var(--bg); color: var(--fg); }
+.tier input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.tier input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.result { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 16px; }
+.result .label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.result .big { font-family: var(--font-display); font-weight: 700; font-size: clamp(38px, 11vw, 56px); line-height: 1.05; letter-spacing: -0.02em; color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.result-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.copy { border: 1px solid var(--accent); background: transparent; color: var(--accent); font-family: var(--font-body); font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 7px; cursor: pointer; }
+.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.detail { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+.detail b { color: var(--fg); font-weight: 600; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.rows { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; padding-bottom: 0; }
+.row-fields { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.35fr); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.input-row { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 0 10px; gap: 6px; }
+.input-row:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+.input-row > span { color: var(--muted); font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+.input-row input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font-family: var(--font-mono); font-size: 16px; font-weight: 500; padding: 9px 0; outline: none; font-variant-numeric: tabular-nums; }
+.mini { border: 0; background: var(--accent-soft); color: var(--accent); font-family: var(--font-body); font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+.mini:focus-visible, .link:focus-visible, .add:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.row-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.row-result { font-size: 14px; color: var(--muted); }
+.row-result b { color: var(--fg); font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.link { border: 0; background: none; padding: 0; color: var(--muted); font-family: var(--font-body); font-size: 13px; text-decoration: underline; cursor: pointer; }
+.link[disabled] { opacity: 0.4; cursor: default; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.add { border: 1px dashed var(--accent); background: transparent; color: var(--accent); font-family: var(--font-body); font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.actions a { color: var(--accent); font-size: 13px; }
+
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+
+@media (max-width: 480px) {
+  .row-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .row-fields .field:last-child { grid-column: 1 / -1; }
+}
+</style>
+
+<main class="wrap">
+  <h1>Preply-Rechner</h1>
+
+  <section class="panel" aria-label="Rechner">
+    <fieldset>
+      <legend>Provision von Preply</legend>
+      <div class="tiers" id="tiers"></div>
+    </fieldset>
+
+    <div class="rows" id="rows"></div>
+
+    <div class="actions">
+      <button type="button" class="add" id="add">+ Zeile mit anderem Kurs</button>
+      <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener">Live-Kurs bei der EZB ↗</a>
+    </div>
+    <p class="note" id="hint" hidden>Die Zeilen enthalten Beispielwerte. Überschreibe sie mit deinen.</p>
+
+    <div class="result" aria-live="polite">
+      <div class="result-top"><span class="label">Du erhältst</span><button type="button" class="copy" id="copy">Kopieren</button></div>
+      <span class="big" id="out-eur">–</span>
+      <p class="detail" id="out-detail"></p>
+    </div>
+  </section>
+
+  <p class="note">„heute“ setzt den Referenzkurs der EZB vom 03.11.2026 ein: 1 € = 1,1179 $, also 1 $ = 0,8945 €. Dein Auszahlungsdienst rechnet meist mit einem etwas schlechteren Kurs, den du hier eintragen kannst.</p>
+</main>
+
+<script>
+(function () {
+  var TIERS = [33, 28, 25, 22, 18];
+  var TODAY_RATE = '0,8945';
+  var KEY = 'preply-rechner-3';
+  var usd = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'USD' });
+  var eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+
+  var elTiers = document.getElementById('tiers');
+  var elRows = document.getElementById('rows');
+  var elAdd = document.getElementById('add');
+  var elHint = document.getElementById('hint');
+  var elEur = document.getElementById('out-eur');
+  var elDetail = document.getElementById('out-detail');
+
+  var tier = 33;
+  var nextId = 1;
+  var rows = [
+    { id: nextId++, qty: '5', amount: '13', rate: TODAY_RATE },
+    { id: nextId++, qty: '12', amount: '18', rate: TODAY_RATE }
+  ];
+  var isExample = true;
+
+  function parseNum(v) {
+    var s = String(v).trim().replace(/\s/g, '');
+    if (s.indexOf(',') > -1 && s.indexOf('.') > -1) s = s.replace(/\./g, '');
+    s = s.replace(',', '.');
+    var n = parseFloat(s);
+    return isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  // Preply behält pct Prozent; der Rest wird zum Kurs der Zeile in Euro umgerechnet.
+  function calc(row, pct) {
+    var gross = parseNum(row.amount) * (Math.floor(parseNum(row.qty)) || 0);
+    var net = gross * (1 - pct / 100);
+    return { gross: gross, net: net, eur: net * parseNum(row.rate) };
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ rows: rows, tier: tier, nextId: nextId })); } catch (e) {}
+  }
+
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!d || !d.rows || !d.rows.length) return;
+      rows = d.rows;
+      nextId = d.nextId || (rows.length + 1);
+      if (TIERS.indexOf(d.tier) > -1) tier = d.tier;
+      isExample = false;
+    } catch (e) {}
+  }
+
+  function buildTiers() {
+    elTiers.innerHTML = '';
+    TIERS.forEach(function (t) {
+      var label = document.createElement('label');
+      label.className = 'tier';
+      var input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'tier';
+      input.id = 'tier-' + t;
+      input.value = String(t);
+      input.checked = t === tier;
+      input.addEventListener('change', function () { tier = t; isExample = false; update(); save(); });
+      var span = document.createElement('span');
+      span.textContent = t + ' %';
+      label.appendChild(input);
+      label.appendChild(span);
+      elTiers.appendChild(label);
+    });
+  }
+
+  function field(id, labelText, prefix, value, mode, extra) {
+    var wrap = document.createElement('div');
+    wrap.className = 'field';
+    var label = document.createElement('label');
+    label.htmlFor = id;
+    label.textContent = labelText;
+    var box = document.createElement('div');
+    box.className = 'input-row';
+    var pre = document.createElement('span');
+    pre.textContent = prefix;
+    var input = document.createElement('input');
+    input.id = id;
+    input.type = 'text';
+    input.inputMode = mode;
+    input.autocomplete = 'off';
+    input.value = value;
+    box.appendChild(pre);
+    box.appendChild(input);
+    if (extra) box.appendChild(extra);
+    wrap.appendChild(label);
+    wrap.appendChild(box);
+    return { el: wrap, input: input };
+  }
+
+  function buildRows(focusId) {
+    elRows.innerHTML = '';
+    rows.forEach(function (row) {
+      var item = document.createElement('div');
+      item.className = 'row';
+
+      var today = document.createElement('button');
+      today.type = 'button';
+      today.className = 'mini';
+      today.textContent = 'heute';
+      today.title = 'EZB-Kurs vom 03.11.2026 einsetzen';
+
+      var fQty = field('qty-' + row.id, 'Anzahl', '×', row.qty, 'numeric');
+      var fAmt = field('amt-' + row.id, 'Betrag je Buchung', '$', row.amount, 'decimal');
+      var fRate = field('rate-' + row.id, 'Kurs, 1 $ in €', '€', row.rate, 'decimal', today);
+
+      var fields = document.createElement('div');
+      fields.className = 'row-fields';
+      fields.appendChild(fQty.el);
+      fields.appendChild(fAmt.el);
+      fields.appendChild(fRate.el);
+
+      var foot = document.createElement('div');
+      foot.className = 'row-foot';
+      var res = document.createElement('span');
+      res.className = 'row-result';
+      res.id = 'res-' + row.id;
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'link';
+      rm.textContent = 'Zeile entfernen';
+      rm.disabled = rows.length < 2;
+      foot.appendChild(res);
+      foot.appendChild(rm);
+
+      item.appendChild(fields);
+      item.appendChild(foot);
+      elRows.appendChild(item);
+
+      function onEdit() {
+        row.qty = fQty.input.value;
+        row.amount = fAmt.input.value;
+        row.rate = fRate.input.value;
+        isExample = false;
+        update(); save();
+      }
+      fQty.input.addEventListener('input', onEdit);
+      fAmt.input.addEventListener('input', onEdit);
+      fRate.input.addEventListener('input', onEdit);
+      today.addEventListener('click', function () { fRate.input.value = TODAY_RATE; onEdit(); });
+      rm.addEventListener('click', function () {
+        rows = rows.filter(function (r) { return r.id !== row.id; });
+        isExample = false;
+        buildRows(); update(); save();
+      });
+    });
+    if (focusId) {
+      var f = document.getElementById('qty-' + focusId);
+      if (f) { f.focus(); f.select(); }
+    }
+  }
+
+  function update() {
+    var count = 0, gross = 0, net = 0, total = 0;
+    rows.forEach(function (row) {
+      var c = calc(row, tier);
+      count += Math.floor(parseNum(row.qty)) || 0;
+      gross += c.gross; net += c.net; total += c.eur;
+      var out = document.getElementById('res-' + row.id);
+      if (out) out.innerHTML = c.gross > 0 ? '= <b>' + eur.format(c.eur) + '</b>' : '';
+    });
+    elEur.textContent = eur.format(total);
+    elDetail.innerHTML = '<b>' + count + '</b> Buchungen, <b>' + usd.format(gross) + '</b> brutto. Nach ' + tier + ' % Provision bleiben <b>' + usd.format(net) + '</b>.';
+    elHint.hidden = !isExample;
+  }
+
+  elAdd.addEventListener('click', function () {
+    var last = rows[rows.length - 1];
+    var row = { id: nextId++, qty: '1', amount: last ? last.amount : '20', rate: TODAY_RATE };
+    rows.push(row);
+    isExample = false;
+    buildRows(row.id); update(); save();
+  });
+
+  var elCopy = document.getElementById('copy');
+  var copyTimer = null;
+  function flash(text) {
+    elCopy.textContent = text;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () { elCopy.textContent = 'Kopieren'; }, 1800);
+  }
+  function selectTotal() {
+    var range = document.createRange();
+    range.selectNodeContents(elEur);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  elCopy.addEventListener('click', function () {
+    var text = elEur.textContent;
+    var fail = function () { selectTotal(); flash('Markiert, Strg+C'); };
+    try {
+      navigator.clipboard.writeText(text).then(function () { flash('Kopiert'); }, fail);
+    } catch (e) { fail(); }
+  });
+
+  load();
+  buildTiers();
+  buildRows();
+  update();
+})();
+</script>
+
+</body></html>
