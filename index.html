@@ -122,12 +122,9 @@ textarea.text { resize: vertical; min-height: 72px; }
 .menu a { padding: 8px 14px; color: var(--muted); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
 .menu a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
 .view { display: flex; flex-direction: column; gap: 16px; }
-.help summary { cursor: pointer; color: var(--accent); font-weight: 600; }
-.help ol { padding-left: 20px; }
-.help li { margin-bottom: 6px; }
-.bm { display: inline-block; border: 1px dashed var(--accent); border-radius: 8px; padding: 2px 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
 .avatar { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
 .who { display: flex; align-items: center; gap: 12px; }
+#source-go { align-self: flex-start; }
 .review a { color: var(--accent); font-size: 13px; margin-right: 12px; }
 </style>
 
@@ -168,21 +165,19 @@ textarea.text { resize: vertical; min-height: 72px; }
   <div class="view" id="view-tutoren" hidden>
   <section class="panel" aria-labelledby="review-title">
     <h2 id="review-title">Tutoren bewerten</h2>
-    <details class="help">
-      <summary>Name und Profilbild automatisch übernehmen</summary>
-      <ol>
-        <li>Ziehe diesen Knopf in deine Lesezeichenleiste: <a class="bm" id="bm">Tutor übernehmen</a></li>
-        <li>Öffne ein Tutorprofil auf Preply.</li>
-        <li>Klicke dort auf das Lesezeichen. Die Toolbox öffnet sich mit Name, Bild und Link.</li>
-      </ol>
-      <p class="note">Am Handy: Code kopieren, ein beliebiges Lesezeichen anlegen und dessen Adresse durch den Code ersetzen.</p>
-      <button type="button" class="copy" id="bm-copy">Code kopieren</button>
-    </details>
+    <div class="field">
+      <label for="source">Quelltext der Profilseite hier einfügen</label>
+      <textarea class="text" id="source" spellcheck="false"></textarea>
+      <button type="button" class="save" id="source-go">Übernehmen</button>
+      <label for="source-file">… oder gespeicherte HTML-Datei wählen</label>
+      <input type="file" id="source-file" accept=".html,.htm,text/html">
+      <p class="note" id="load-status" aria-live="polite"></p>
+      <p class="note">Auf dem Tutorprofil: Rechtsklick → „Seitenquelltext anzeigen“, alles markieren, kopieren.</p>
+    </div>
     <form id="review-form">
       <div class="field">
         <label for="review-link">Preply-Link</label>
         <input class="text" id="review-link" type="url" inputmode="url" autocomplete="off" placeholder="https://preply.com/de/nachhilfelehrer/…">
-        <p class="note" id="load-status" aria-live="polite"></p>
         <div class="who" id="preview" hidden></div>
       </div>
       <div class="field">
@@ -190,7 +185,7 @@ textarea.text { resize: vertical; min-height: 72px; }
         <input class="text" id="review-name" type="text" autocomplete="off" required>
       </div>
       <div class="field">
-        <label for="review-price">Preis pro Stunde</label>
+        <label for="review-price">Preis</label>
         <input class="text" id="review-price" type="text" autocomplete="off" placeholder="z. B. 20 $">
       </div>
       <fieldset>
@@ -289,55 +284,44 @@ textarea.text { resize: vertical; min-height: 72px; }
 
   elLink.addEventListener('input', clearProfile);
 
-  // Läuft als Lesezeichen auf der Preply-Seite und übergibt die Daten hinter dem # (geht an keinen Server).
-  function grab(target) {
+  // DOMParser führt keine Skripte aus und lädt nichts nach.
+  function readProfile(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
     function meta(name) {
-      var m = document.querySelector('meta[property="og:' + name + '"]');
+      var m = doc.querySelector('meta[property="og:' + name + '"]');
       return m ? m.content : '';
     }
-    if (!/(^|\.)preply\.com$/.test(location.hostname) || !/\/(tutor|nachhilfelehrer)\/\d+/.test(location.pathname)) {
-      alert('Bitte öffne zuerst ein Tutorprofil auf Preply.');
+    var link = profileUrl(meta('url'));
+    var img = meta('image');
+    if (!link || !isAvatar(img)) {
+      elLoadStatus.textContent = 'Darin wurde kein Tutorprofil gefunden. Bitte den ganzen Quelltext eines einzelnen Profils kopieren.';
       return;
     }
-    var data = { link: location.origin + location.pathname, name: meta('title').split(',')[0], photo: meta('image') };
-    var url = target + '#tutoren=' + encodeURIComponent(JSON.stringify(data));
-    if (!window.open(url, '_blank')) location.href = url;
-  }
+    doc.querySelectorAll('script, style').forEach(function (n) { n.remove(); });
+    var text = doc.body.textContent.replace(/\s+/g, ' ');
+    var price = text.match(/([$€£] ?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)? ?[$€£])[^\d$€£]{0,40}?50[ -]?min/i);
 
-  // In einer Vorschau (about:srcdoc, lokale Datei) zeigt die Adresse nicht auf die Toolbox.
-  var home = /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://jensseitsvongutundboese.github.io/preplytoolbox/';
-  var code = 'javascript:' + encodeURIComponent('(' + grab.toString() + ')(' + JSON.stringify(home) + ');void 0');
-  var elBm = document.getElementById('bm');
-  var elBmCopy = document.getElementById('bm-copy');
-  elBm.href = code;
-  elBm.addEventListener('click', function (e) {
-    e.preventDefault();
-    elLoadStatus.textContent = 'Diesen Knopf nicht hier anklicken, sondern in die Lesezeichenleiste ziehen.';
-  });
-  elBmCopy.addEventListener('click', function () {
-    var fail = function () { window.prompt('Code kopieren:', code); };
-    try {
-      navigator.clipboard.writeText(code).then(function () { elBmCopy.textContent = 'Kopiert'; }, fail);
-    } catch (e) { fail(); }
-  });
-
-  function takeOver() {
-    if (location.hash.indexOf('#tutoren=') !== 0) return;
-    var data = null;
-    try { data = JSON.parse(decodeURIComponent(location.hash.slice(9))); } catch (e) {}
-    history.replaceState(null, '', '#tutoren');
-    if (!data) return;
     form.reset();
     clearProfile();
-    elLink.value = profileUrl(String(data.link || ''));
-    elName.value = String(data.name || '').trim();
-    if (isAvatar(String(data.photo || ''))) {
-      photo = data.photo;
-      elPreview.appendChild(avatar(photo));
-      elPreview.appendChild(el('span', 'note', 'Profil übernommen. Jetzt Sterne wählen und speichern.'));
-      elPreview.hidden = false;
-    }
+    elLink.value = link;
+    elName.value = meta('title').split(',')[0].trim();
+    elPrice.value = price ? price[1] + ' (50 Min.)' : '';
+    photo = img;
+    elPreview.appendChild(avatar(photo));
+    elPreview.appendChild(el('span', 'note', price ? 'Übernommen. Jetzt Sterne wählen und speichern.' : 'Übernommen. Den Preis bitte selbst eintragen.'));
+    elPreview.hidden = false;
+    elSource.value = '';
   }
+
+  var elSource = document.getElementById('source');
+  var elFile = document.getElementById('source-file');
+  document.getElementById('source-go').addEventListener('click', function () { readProfile(elSource.value); });
+  elFile.addEventListener('change', function () {
+    var file = elFile.files[0];
+    if (!file) return;
+    file.text().then(readProfile);
+    elFile.value = '';
+  });
 
   function render() {
     elList.innerHTML = '';
@@ -411,8 +395,7 @@ textarea.text { resize: vertical; min-height: 72px; }
       if (v === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   }
-  window.addEventListener('hashchange', function () { takeOver(); showView(); });
-  takeOver();
+  window.addEventListener('hashchange', showView);
   showView();
 
   render();
