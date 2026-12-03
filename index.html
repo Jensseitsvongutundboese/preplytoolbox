@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Preply-Rechner</title>
+<title>Preply Toolbox</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -118,10 +118,25 @@ textarea.text { resize: vertical; min-height: 72px; }
 .review { border-top: 1px solid var(--line); padding-top: 12px; overflow-wrap: anywhere; }
 .review p { margin: 2px 0 4px; white-space: pre-wrap; }
 .stars { color: var(--accent); letter-spacing: 2px; margin-left: 8px; white-space: nowrap; }
+.menu { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.menu a { padding: 8px 14px; color: var(--muted); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
+.menu a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.view { display: flex; flex-direction: column; gap: 16px; }
+.link-row { display: flex; gap: 8px; }
+.link-row .text { flex: 1; min-width: 0; }
+.avatar { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
+.who { display: flex; align-items: center; gap: 12px; }
+.review a { color: var(--accent); font-size: 13px; margin-right: 12px; }
 </style>
 
 <main class="wrap">
-  <h1>Preply-Rechner</h1>
+  <h1>Preply Toolbox</h1>
+  <nav class="menu" aria-label="Menü">
+    <a href="#rechner">Rechner</a>
+    <a href="#tutoren">Tutoren bewerten</a>
+  </nav>
+
+  <div class="view" id="view-rechner">
 
   <section class="panel" aria-label="Rechner">
     <fieldset>
@@ -146,9 +161,21 @@ textarea.text { resize: vertical; min-height: 72px; }
 
   <p class="note">„heute“ setzt den Referenzkurs der EZB vom 03.11.2026 ein: 1 € = 1,1179 $, also 1 $ = 0,8945 €. Dein Auszahlungsdienst rechnet meist mit einem etwas schlechteren Kurs, den du hier eintragen kannst.</p>
 
+  </div>
+
+  <div class="view" id="view-tutoren" hidden>
   <section class="panel" aria-labelledby="review-title">
     <h2 id="review-title">Tutoren bewerten</h2>
     <form id="review-form">
+      <div class="field">
+        <label for="review-link">Preply-Link</label>
+        <div class="link-row">
+          <input class="text" id="review-link" type="url" inputmode="url" autocomplete="off" placeholder="https://preply.com/de/tutor/…">
+          <button type="button" class="copy" id="review-load">Laden</button>
+        </div>
+        <p class="note" id="load-status" aria-live="polite"></p>
+        <div class="who" id="preview" hidden></div>
+      </div>
       <div class="field">
         <label for="review-name">Name</label>
         <input class="text" id="review-name" type="text" autocomplete="off" required>
@@ -165,8 +192,9 @@ textarea.text { resize: vertical; min-height: 72px; }
     </form>
     <p class="note" id="review-status" aria-live="polite"></p>
     <div class="rows" id="review-list"></div>
-    <p class="note">Die Bewertungen werden nur in diesem Browser gespeichert und nicht auf GitHub hochgeladen. Wenn du die Browserdaten löschst, sind sie weg.</p>
+    <p class="note">Die Bewertungen werden nur in diesem Browser gespeichert und nicht auf GitHub hochgeladen. Wenn du die Browserdaten löschst, sind sie weg. Zum Laden eines Profils wird der Link an den Dienst microlink.io geschickt (kostenlos begrenzt auf wenige Abrufe pro Tag).</p>
   </section>
+  </div>
 </main>
 
 <script>
@@ -178,6 +206,12 @@ textarea.text { resize: vertical; min-height: 72px; }
   var elStars = document.getElementById('review-stars');
   var elList = document.getElementById('review-list');
   var elStatus = document.getElementById('review-status');
+  var elLink = document.getElementById('review-link');
+  var elLoad = document.getElementById('review-load');
+  var elLoadStatus = document.getElementById('load-status');
+  var elPreview = document.getElementById('preview');
+  var photo = '';
+  var request = 0;
   var reviews = [];
   var stored = true;
 
@@ -212,6 +246,68 @@ textarea.text { resize: vertical; min-height: 72px; }
     return n;
   }
 
+  function profileUrl(v) {
+    try {
+      var u = new URL(v.trim());
+      if (u.protocol === 'https:' && /(^|\.)preply\.com$/.test(u.hostname) && /\/tutor\/\d+/.test(u.pathname)) return u.origin + u.pathname;
+    } catch (e) {}
+    return '';
+  }
+
+  function avatar(src) {
+    var img = document.createElement('img');
+    img.className = 'avatar';
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = function () { img.remove(); };
+    img.src = src;
+    return img;
+  }
+
+  function clearProfile() {
+    request++;
+    photo = '';
+    elPreview.hidden = true;
+    elPreview.innerHTML = '';
+    elLoadStatus.textContent = '';
+    elLoad.disabled = false;
+  }
+
+  function loadProfile() {
+    clearProfile();
+    var url = profileUrl(elLink.value);
+    if (!url) { elLoadStatus.textContent = 'Bitte füge den Link zu einem Tutorprofil ein (preply.com/…/tutor/Nummer).'; return; }
+    var mine = request;
+    elLoad.disabled = true;
+    elLoadStatus.textContent = 'Lädt …';
+    fetch('https://api.microlink.io/?url=' + encodeURIComponent(url))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (mine !== request) return;
+        elLoad.disabled = false;
+        var data = j.status === 'success' && j.data;
+        // Nur echte Profilseiten übernehmen, keine Sperr- oder Fehlerseiten.
+        var img = data && data.image && data.image.url;
+        if (!img || !/^https:\/\/avatars\.preply\.com\//.test(img)) throw new Error('kein Profil');
+        photo = img;
+        var name = String(data.title || '').split(',')[0].trim();
+        if (name) elName.value = name;
+        elPreview.appendChild(avatar(photo));
+        elPreview.appendChild(el('span', 'note', String(data.description || '')));
+        elPreview.hidden = false;
+        elLoadStatus.textContent = '';
+      })
+      .catch(function () {
+        if (mine !== request) return;
+        elLoad.disabled = false;
+        elLoadStatus.textContent = 'Das Profil konnte nicht geladen werden. Du kannst den Namen von Hand eintragen.';
+      });
+  }
+
+  elLoad.addEventListener('click', loadProfile);
+  elLink.addEventListener('input', clearProfile);
+  elLink.addEventListener('paste', function () { setTimeout(function () { if (profileUrl(elLink.value)) loadProfile(); }, 0); });
+
   function render() {
     elList.innerHTML = '';
     var sum = 0;
@@ -223,8 +319,22 @@ textarea.text { resize: vertical; min-height: 72px; }
       var stars = el('span', 'stars', '★★★★★'.slice(0, r.stars) + '☆☆☆☆☆'.slice(r.stars));
       stars.setAttribute('aria-label', r.stars + ' von 5 Sternen');
       head.appendChild(stars);
-      item.appendChild(head);
+      if (r.photo) {
+        var who = el('div', 'who', '');
+        who.appendChild(avatar(r.photo));
+        who.appendChild(head);
+        item.appendChild(who);
+      } else {
+        item.appendChild(head);
+      }
       if (r.note) item.appendChild(el('p', '', r.note));
+      if (r.link && profileUrl(r.link)) {
+        var a = el('a', '', 'Profil öffnen ↗');
+        a.href = r.link;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        item.appendChild(a);
+      }
       var rm = el('button', 'link', 'Löschen');
       rm.type = 'button';
       rm.addEventListener('click', function () { reviews.splice(index, 1); save(); render(); });
@@ -242,11 +352,23 @@ textarea.text { resize: vertical; min-height: 72px; }
     e.preventDefault();
     var name = elName.value.trim();
     if (!name) { elName.value = ''; form.reportValidity(); return; }
-    reviews.unshift({ name: name, stars: Number(form.elements.stars.value), note: elNote.value.trim() });
+    reviews.unshift({ name: name, stars: Number(form.elements.stars.value), note: elNote.value.trim(), link: profileUrl(elLink.value), photo: photo });
     save();
     form.reset();
+    clearProfile();
     render();
   });
+
+  function showView() {
+    var current = location.hash === '#tutoren' ? 'tutoren' : 'rechner';
+    ['rechner', 'tutoren'].forEach(function (v) {
+      document.getElementById('view-' + v).hidden = v !== current;
+      var a = document.querySelector('.menu a[href="#' + v + '"]');
+      if (v === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', showView);
+  showView();
 
   render();
 })();
