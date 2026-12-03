@@ -394,7 +394,20 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
     box.appendChild(x);
     var top = el('span', 'lang', r.lang ? 'Unterrichtet ' + r.lang : '');
     box.appendChild(top);
-    box.appendChild(face(el('div', 'face big-face'), r.name, r.photo));
+    var big = face(el('div', 'face big-face'), r.name, r.photo);
+    box.appendChild(big);
+    var pick = el('input');
+    pick.type = 'file';
+    pick.accept = 'image/*';
+    pick.hidden = true;
+    var change = el('button', 'cta', 'Bild auswählen');
+    change.type = 'button';
+    change.addEventListener('click', function () { pick.click(); });
+    pick.addEventListener('change', function () {
+      useImage(pick.files[0], function (data) { r.photo = data; face(big, r.name, data); save(); render(); });
+    });
+    box.appendChild(change);
+    box.appendChild(pick);
     box.appendChild(el('h2', '', r.name));
     box.appendChild(starPicker(r.stars, function (n) { r.stars = n; save(); render(); }));
     [['lang', 'Sprache', 'input'], ['price', 'Preis', 'input'], ['note', 'Notiz', 'textarea']].forEach(function (f) {
@@ -535,7 +548,7 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
   $('save-btn').addEventListener('click', saveEntry);
 
   // Eigenes Bild verkleinern, damit es in den Browserspeicher passt.
-  function useImage(file) {
+  function useImage(file, done) {
     if (!file || file.type.indexOf('image/') !== 0) return;
     var reader = new FileReader();
     reader.onload = function () {
@@ -544,7 +557,9 @@ label.field { font-size: 13px; font-weight: 500; color: var(--muted); }
         var side = Math.min(img.width, img.height), c = document.createElement('canvas');
         c.width = c.height = Math.min(400, side);
         c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
-        photo = c.toDataURL('image/jpeg', 0.85);
+        var data = c.toDataURL('image/jpeg', 0.85);
+        if (done) { done(data); return; }
+        photo = data;
         face($('preview'), $('review-name').value, photo);
       };
       img.src = reader.result;
