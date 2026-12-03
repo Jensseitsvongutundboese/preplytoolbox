@@ -189,6 +189,10 @@ textarea.text { resize: vertical; min-height: 72px; }
         <label for="review-name">Name</label>
         <input class="text" id="review-name" type="text" autocomplete="off" required>
       </div>
+      <div class="field">
+        <label for="review-price">Preis pro Stunde</label>
+        <input class="text" id="review-price" type="text" autocomplete="off" placeholder="z. B. 20 $">
+      </div>
       <fieldset>
         <legend>Sterne</legend>
         <div class="tiers" id="review-stars"></div>
@@ -212,6 +216,7 @@ textarea.text { resize: vertical; min-height: 72px; }
   var form = document.getElementById('review-form');
   var elName = document.getElementById('review-name');
   var elNote = document.getElementById('review-note');
+  var elPrice = document.getElementById('review-price');
   var elStars = document.getElementById('review-stars');
   var elList = document.getElementById('review-list');
   var elStatus = document.getElementById('review-status');
@@ -345,12 +350,25 @@ textarea.text { resize: vertical; min-height: 72px; }
       head.appendChild(stars);
       if (r.photo) {
         var who = el('div', 'who', '');
-        who.appendChild(avatar(r.photo));
+        var pic = avatar(r.photo);
+        if (r.link && profileUrl(r.link)) {
+          var picLink = el('a', '', '');
+          picLink.href = r.link;
+          picLink.target = '_blank';
+          picLink.rel = 'noopener';
+          picLink.setAttribute('aria-label', 'Profil von ' + r.name + ' öffnen');
+          pic.alt = '';
+          picLink.appendChild(pic);
+          who.appendChild(picLink);
+        } else {
+          who.appendChild(pic);
+        }
         who.appendChild(head);
         item.appendChild(who);
       } else {
         item.appendChild(head);
       }
+      if (r.price) item.appendChild(el('p', '', 'Preis: ' + r.price));
       if (r.note) item.appendChild(el('p', '', r.note));
       if (r.link && profileUrl(r.link)) {
         var a = el('a', '', 'Profil öffnen ↗');
@@ -376,7 +394,7 @@ textarea.text { resize: vertical; min-height: 72px; }
     e.preventDefault();
     var name = elName.value.trim();
     if (!name) { elName.value = ''; form.reportValidity(); return; }
-    reviews.unshift({ name: name, stars: Number(form.elements.stars.value), note: elNote.value.trim(), link: profileUrl(elLink.value), photo: photo });
+    reviews.unshift({ name: name, stars: Number(form.elements.stars.value), note: elNote.value.trim(), price: elPrice.value.trim(), link: profileUrl(elLink.value), photo: photo });
     save();
     form.reset();
     clearProfile();
